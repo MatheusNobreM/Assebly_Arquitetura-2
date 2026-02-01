@@ -1,0 +1,17 @@
+setenv ipaddr 10.4.1.2;setenv serverip 10.4.1.1;setenv loadaddr 0x80000000; tftp 0x80000000 spl.boot; go 0x80000000
+
+sudo cp spl.boot /tftpboot
+
+
+arm-none-eabi-as -mcpu=cortex-a8 -o crt0.o crt0.s
+arm-none-eabi-as -mcpu=cortex-a8 -o blink.o blink.s
+arm-none-eabi-ld -T linker.ld -nostdlib -static -o blink.elf crt0.o blink.o
+arm-none-eabi-objcopy -O binary blink.elf blink.bin
+
+
+mmc dev 0
+fatload mmc 0:1 0x82000000 blink.bin   
+go 0x82000000
+
+
+mmc dev 0;mmc rescan;fatload mmc 0:1 0x80000000 startup.bin;go 0x80000000

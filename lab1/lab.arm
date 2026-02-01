@@ -1,0 +1,100 @@
+    .syntax unified
+    .cpu cortex-a9
+    .arch armv7-a
+    .global _start
+
+/* ====== Mapeamentos do CPUlator (DE1-SoC) ====== */
+    .equ LEDR_BASE, 0xFF200000   /* Registrador dos LEDs vermelhos */
+    .equ TIME,      1000000      /* Ajuste o delay conforme necessário */
+
+    .data
+    .align 4
+flagBlink:    .word 0
+flagBlink21:  .word 0
+flagBlink22:  .word 0
+flagBlink23:  .word 0
+flagBlink24:  .word 0
+led_state:    .word 0           /* espelha o valor escrito em LEDR */
+
+/* ====== Código ====== */
+    .text
+
+/* Ponto de entrada */
+_start:
+    /* Zera flags e LEDs */
+    mov   r0, #0
+    ldr   r1, =flagBlink
+    str   r0, [r1]
+    ldr   r1, =flagBlink21
+    str   r0, [r1]
+    ldr   r1, =flagBlink22
+    str   r0, [r1]
+    ldr   r1, =flagBlink23
+    str   r0, [r1]
+    ldr   r1, =flagBlink24
+    str   r0, [r1]
+    ldr   r1, =led_state
+    str   r0, [r1]
+    ldr   r2, =LEDR_BASE
+    str   r0, [r2]
+
+/* Loop principal: pisca LEDs 0..4 em sequência */
+main_loop:
+    /* LED 0 (equiv. ledToggle) */
+    ldr   r0, =flagBlink
+    mov   r1, #1          /* bit 0 */
+    bl    ledToggle_generic
+    bl    delay
+
+    /* LED 1 (equiv. ledToggle21) */
+    ldr   r0, =flagBlink21
+    mov   r1, #2          /* bit 1 */
+    bl    ledToggle_generic
+    bl    delay
+
+    /* LED 2 (equiv. ledToggle22) */
+    ldr   r0, =flagBlink22
+    mov   r1, #4          /* bit 2 */
+    bl    ledToggle_generic
+    bl    delay
+
+    /* LED 3 (equiv. ledToggle23) */
+    ldr   r0, =flagBlink23
+    mov   r1, #8          /* bit 3 */
+    bl    ledToggle_generic
+    bl    delay
+
+    /* LED 4 (equiv. ledToggle24) */
+    ldr   r0, =flagBlink24
+    mov   r1, #16         /* bit 4 */
+    bl    ledToggle_generic
+    bl    delay
+
+    b     main_loop
+
+/* ===== Toggle genérico: 
+   Entrada: r0 = &flag, r1 = máscara do LED (1<<n) ===== */
+ledToggle_generic:
+    ldr   r2, [r0]          /* r2 = flag */
+    eor   r2, r2, #1        /* flag ^= 1 */
+    str   r2, [r0]
+
+    ldr   r3, =led_state
+    ldr   r4, [r3]          /* r4 = estado atual dos LEDs */
+    tst   r2, #1
+    orrne r4, r4, r1        /* se flag==1, acende bit */
+    biceq r4, r4, r1        /* senão, apaga bit */
+    str   r4, [r3]
+
+    ldr   r5, =LEDR_BASE
+    str   r4, [r5]          /* escreve no registrador LEDR */
+    bx    lr
+
+/* ===== Delay ocupado ===== */
+delay:
+    ldr   r0, =TIME
+1:  subs  r0, r0, #1
+    bne   1b
+    bx    lr
+
+    .ltorg
